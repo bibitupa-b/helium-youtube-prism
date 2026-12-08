@@ -37,6 +37,7 @@ Designed to match the **Helium Prism** aesthetic alongside [helium-ytmusic-prism
     - **Hide Up Next Sidebar** — centers the Watch player in distraction-free Focus Mode.
     - **Hide Comments** & **Hide Video End Cards**.
     - **Hide Voice Search**, **Hide Create & Alerts**, **Hide Sidebar Explore & Footer**.
+    - **Transparency Mode** — strips dark card/panel fills and outlines so the animated Prism WebGL2 Shimmer shines straight through the feed, sidebar, and watch page.
     - **Dense 4-Column Grid**, **Hide Card Avatars**, **Hide Views & Dates**, and master toggles for **ASCII-2 / TUI Theme** and **Prism WebGL2 Shimmer**.
 - **Helium Prism WebGL2 Shimmer (24 FPS):**
   - Authentic Helium Prism GLSL shimmer & grain renderer (`ogl`), throttled to ~24 FPS.

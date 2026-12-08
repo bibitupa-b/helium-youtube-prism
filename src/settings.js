@@ -6,6 +6,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   // Master & Visuals
   enableTuiTheme: true,
   enableShimmer: true,
+  transparencyMode: false,
   compactGrid: false,
   hideChannelAvatars: false,
   hideMetadataNoise: false,
@@ -28,6 +29,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
 export const SETTING_ATTR_MAP = Object.freeze({
   enableTuiTheme: "data-prism-tui",
   enableShimmer: "data-prism-shimmer",
+  transparencyMode: "data-prism-transparent",
   compactGrid: "data-prism-compact-grid",
   hideChannelAvatars: "data-prism-hide-avatars",
   hideMetadataNoise: "data-prism-hide-meta",
@@ -119,6 +121,11 @@ export const POPUP_GROUPS = [
         key: "enableShimmer",
         label: "Prism WebGL2 Shimmer",
         hint: "24 FPS background shimmer (auto-pauses fullscreen)",
+      },
+      {
+        key: "transparencyMode",
+        label: "Transparency Mode",
+        hint: "Remove dark card/panel fills to reveal live shimmer",
       },
       {
         key: "compactGrid",

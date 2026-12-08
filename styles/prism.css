@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Helium Prism TUI for YouTube (v1.0.0)
+   Helium Prism TUI for YouTube (v1.1.0)
    ASCII-2 / Terminal UI + 24 FPS Helium Prism WebGL2 Shimmer
    Zero backdrop-filter blur · Sharp 0-2px borders · JetBrains Mono
    GPL-3.0-only
@@ -829,7 +829,94 @@ html[data-prism-hide-avatars="1"] ytd-video-renderer #channel-thumbnail {
 }
 
 /* [Toggle 13] Hide View Counts & Date Metadata Noise */
+html[data-prism-hide-meta="1"] .ytContentMetadataViewModelMetadataRow > .ytContentMetadataViewModelDelimiter,
+html[data-prism-hide-meta="1"] .ytContentMetadataViewModelMetadataRow > .ytContentMetadataViewModelDelimiter ~ *,
+html[data-prism-hide-meta="1"] .ytContentMetadataViewModelMetadataRow:nth-of-type(n + 2),
 html[data-prism-hide-meta="1"] .yt-content-metadata-view-model__metadata-row:nth-of-type(n + 2),
 html[data-prism-hide-meta="1"] #metadata-line.ytd-video-meta-block {
   display: none !important;
+}
+
+/* [Toggle 14] Transparency Mode — Strip Dark Card & Panel Fills to Reveal Shimmer */
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-masthead,
+html[data-prism-tui="1"][data-prism-transparent="1"] #frosted-glass.ytd-app {
+  background: rgba(11, 14, 31, 0.58) !important;
+  border-bottom-color: rgba(110, 134, 245, 0.22) !important;
+}
+
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-mini-guide-renderer,
+html[data-prism-tui="1"][data-prism-transparent="1"] #guide-content.ytd-app,
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-guide-renderer {
+  background: rgba(11, 14, 31, 0.36) !important;
+  border-right-color: rgba(110, 134, 245, 0.18) !important;
+}
+
+/* Keep overlay drawer readable when opened on watch pages */
+html[data-prism-tui="1"][data-prism-transparent="1"] tp-yt-app-drawer[opened] #contentContainer.tp-yt-app-drawer {
+  background: rgba(11, 14, 31, 0.9) !important;
+}
+
+/* Strip dark fills & card outlines on Home, Subscriptions, Search & Up Next */
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-rich-item-renderer #content,
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-rich-item-renderer .ytLockupViewModelHost,
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-grid-video-renderer #dismissible,
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-search ytd-video-renderer,
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-search yt-lockup-view-model,
+html[data-prism-tui="1"][data-prism-transparent="1"] #secondary yt-lockup-view-model,
+html[data-prism-tui="1"][data-prism-transparent="1"] #secondary ytd-compact-video-renderer {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-rich-item-renderer .ytLockupViewModelHost:hover,
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-grid-video-renderer #dismissible:hover,
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-search ytd-video-renderer:hover,
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-search yt-lockup-view-model:hover,
+html[data-prism-tui="1"][data-prism-transparent="1"] #secondary yt-lockup-view-model:hover,
+html[data-prism-tui="1"][data-prism-transparent="1"] #secondary ytd-compact-video-renderer:hover {
+  background: rgba(11, 14, 31, 0.3) !important;
+  border-color: rgba(154, 174, 255, 0.38) !important;
+}
+
+/* Crisp subtle thumbnail edge + clean text readability over live shimmer */
+html[data-prism-tui="1"][data-prism-transparent="1"] yt-thumbnail-view-model,
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-thumbnail #thumbnail {
+  outline: 1px solid rgba(154, 174, 255, 0.18) !important;
+}
+
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-rich-item-renderer h3,
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-rich-item-renderer yt-content-metadata-view-model,
+html[data-prism-tui="1"][data-prism-transparent="1"] #secondary h3,
+html[data-prism-tui="1"][data-prism-transparent="1"] #secondary yt-content-metadata-view-model,
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-watch-metadata #title h1,
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-guide-entry-renderer yt-formatted-string {
+  text-shadow: 0 1px 4px rgba(5, 7, 18, 0.88) !important;
+}
+
+/* Transparent Up Next header, airy description, comments & Zen banner */
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-watch-flexy #secondary #related::before {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(110, 134, 245, 0.34) !important;
+  padding-left: 2px !important;
+}
+
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-watch-metadata #description.ytd-watch-metadata,
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-comment-thread-renderer {
+  background: rgba(11, 14, 31, 0.28) !important;
+  border-color: rgba(110, 134, 245, 0.2) !important;
+}
+
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-watch-metadata #description.ytd-watch-metadata:hover {
+  background: rgba(14, 19, 42, 0.45) !important;
+}
+
+html[data-prism-tui="1"][data-prism-transparent="1"] #helium-prism-zen {
+  background: rgba(11, 14, 31, 0.44) !important;
+}
+
+html[data-prism-tui="1"][data-prism-transparent="1"] ytd-feed-filter-chip-bar-renderer,
+html[data-prism-tui="1"][data-prism-transparent="1"] #chips-wrapper.ytd-feed-filter-chip-bar-renderer {
+  background: rgba(11, 14, 31, 0.46) !important;
 }

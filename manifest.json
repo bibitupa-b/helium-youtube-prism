@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Helium Prism TUI for YouTube",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Lightweight ASCII-2 / TUI overhaul and 24 FPS Helium Prism WebGL2 Shimmer for YouTube — zero blur, JetBrains Mono, and live distraction toggles.",
   "permissions": [
     "storage"
