@@ -1,5 +1,7 @@
 # Helium Prism TUI for YouTube
 
+![Helium Prism TUI for YouTube](docs/assets/helium-prism-readme.png)
+
 **[Download latest release](https://github.com/bibitupa-b/helium-youtube-prism/releases/latest)**
 
 A lightweight, zero-blur **ASCII-2 / TUI** overhaul for `youtube.com` built as a standalone Manifest V3 extension for **Helium** (and other Chromium browsers) — complete with a live **TUI Settings Popup** for toggling distractions on the fly.
