@@ -1,0 +1,835 @@
+/* ==========================================================================
+   Helium Prism TUI for YouTube (v1.0.0)
+   ASCII-2 / Terminal UI + 24 FPS Helium Prism WebGL2 Shimmer
+   Zero backdrop-filter blur · Sharp 0-2px borders · JetBrains Mono
+   GPL-3.0-only
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Shimmer Canvas & Global Color Tokens
+   -------------------------------------------------------------------------- */
+:root {
+  --prism-bg: #0b0e1f;
+  --prism-bg-deep: #080a18;
+  --prism-surface: rgba(14, 19, 42, 0.88);
+  --prism-surface-solid: #0f142b;
+  --prism-surface-raised: #141b39;
+  --prism-surface-hover: #1a2348;
+  --prism-border: rgba(110, 134, 245, 0.24);
+  --prism-border-strong: rgba(154, 174, 255, 0.56);
+  --prism-accent: #6e86f5;
+  --prism-accent-bright: #a6b7ff;
+  --prism-accent-glow: rgba(110, 134, 245, 0.18);
+  --prism-text: #e6ecff;
+  --prism-text-secondary: #98a6cf;
+  --prism-text-dim: #6876a1;
+  --prism-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Helium Prism WebGL2 Shimmer Shader Parameters */
+  --shimmer-start: #0b0e1f;
+  --shimmer-highlight: #283878;
+  --shimmer-alpha: 0.92;
+  --shimmer-intro-alpha: 0.96;
+  --shimmer-speed-up-shine-boost: 0.34;
+  --shimmer-grain-alpha: 0.055;
+  --shimmer-grain-luminance: 0.52;
+  --shimmer-grain-contrast: 1.15;
+  --shimmer-grain-saturation: 0.35;
+}
+
+#helium-prism-bg {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  image-rendering: pixelated;
+}
+
+html[data-prism-shimmer="0"] #helium-prism-bg,
+:fullscreen #helium-prism-bg {
+  display: none !important;
+}
+
+/* Crisp midnight-indigo fallback when WebGL2 Shimmer is toggled off */
+html[data-prism-tui="1"][data-prism-shimmer="0"] {
+  background-image: linear-gradient(155deg, #0b0e1f 0%, #131b3e 55%, #1d295c 100%) !important;
+  background-attachment: fixed !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. Master TUI Theme (Scoped to html[data-prism-tui="1"])
+   -------------------------------------------------------------------------- */
+html[data-prism-tui="1"] {
+  color-scheme: dark !important;
+  background-color: var(--prism-bg) !important;
+  --yt-spec-base-background: transparent !important;
+  --yt-spec-raised-background: var(--prism-surface-solid) !important;
+  --yt-spec-menu-background: var(--prism-surface-solid) !important;
+  --yt-spec-brand-background-solid: var(--prism-surface-solid) !important;
+  --yt-spec-brand-background-primary: rgba(11, 14, 31, 0.95) !important;
+  --yt-spec-brand-background-secondary: rgba(14, 19, 42, 0.92) !important;
+  --yt-spec-general-background-a: transparent !important;
+  --yt-spec-general-background-b: transparent !important;
+  --yt-spec-general-background-c: var(--prism-bg-deep) !important;
+  --yt-spec-text-primary: var(--prism-text) !important;
+  --yt-spec-text-secondary: var(--prism-text-secondary) !important;
+  --yt-spec-text-disabled: var(--prism-text-dim) !important;
+  --yt-spec-call-to-action: var(--prism-accent-bright) !important;
+  --yt-spec-brand-icon-active: var(--prism-accent-bright) !important;
+  --yt-spec-static-brand-red: var(--prism-accent) !important;
+  --yt-spec-outline: var(--prism-border) !important;
+  --yt-spec-10-percent-layer: var(--prism-border) !important;
+  --yt-spec-badge-chip-background: rgba(110, 134, 245, 0.14) !important;
+  --yt-spec-additive-background: rgba(110, 134, 245, 0.12) !important;
+  --yt-spec-button-chip-background-hover: rgba(110, 134, 245, 0.22) !important;
+  --ytd-searchbox-background: var(--prism-bg-deep) !important;
+  --ytd-searchbox-text-color: var(--prism-text) !important;
+  --ytd-searchbox-legacy-border-color: var(--prism-border) !important;
+  --ytd-searchbox-legacy-border-shadow-color: transparent !important;
+  --ytd-searchbox-legacy-button-color: var(--prism-surface-raised) !important;
+  --ytd-searchbox-legacy-button-border-color: var(--prism-border) !important;
+  --ytd-searchbox-legacy-button-hover-color: var(--prism-surface-hover) !important;
+
+  /* Modern Standard Scrollbars + Fallback */
+  --scrollbar-thumb: rgba(110, 134, 245, 0.52);
+  --scrollbar-track: #0b0e1f;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  html[data-prism-tui="1"] {
+    scrollbar-width: auto;
+  }
+  html[data-prism-tui="1"]::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  html[data-prism-tui="1"]::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+  }
+  html[data-prism-tui="1"]::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
+html[data-prism-tui="1"] body {
+  background: transparent !important;
+  color: var(--prism-text) !important;
+  font-family: var(--prism-mono) !important;
+}
+
+/* Keep YouTube app above Shimmer canvas without trapping fixed drawers */
+html[data-prism-tui="1"] ytd-app {
+  background: transparent !important;
+  position: relative;
+  z-index: 1;
+}
+
+html[data-prism-tui="1"] ytd-page-manager,
+html[data-prism-tui="1"] ytd-browse,
+html[data-prism-tui="1"] ytd-two-column-browse-results-renderer,
+html[data-prism-tui="1"] ytd-rich-grid-renderer,
+html[data-prism-tui="1"] ytd-watch-flexy,
+html[data-prism-tui="1"] ytd-search {
+  background: transparent !important;
+}
+
+/* Typography: JetBrains Mono across UI while preserving YouTube icon fonts */
+html[data-prism-tui="1"] body,
+html[data-prism-tui="1"] input,
+html[data-prism-tui="1"] button,
+html[data-prism-tui="1"] textarea,
+html[data-prism-tui="1"] yt-formatted-string,
+html[data-prism-tui="1"] .yt-core-attributed-string,
+html[data-prism-tui="1"] h1,
+html[data-prism-tui="1"] h2,
+html[data-prism-tui="1"] h3,
+html[data-prism-tui="1"] a {
+  font-family: var(--prism-mono) !important;
+}
+
+/* Tabular numerals for durations, views, timestamps */
+html[data-prism-tui="1"] .yt-badge-shape__text,
+html[data-prism-tui="1"] .ytp-time-display,
+html[data-prism-tui="1"] .yt-content-metadata-view-model__metadata-text,
+html[data-prism-tui="1"] ytd-thumbnail-overlay-time-status-renderer {
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. ZERO BLUR POLICY (Kills YouTube's heavy backdrop-filter: blur(48px))
+   -------------------------------------------------------------------------- */
+html[data-prism-tui="1"] *,
+html[data-prism-tui="1"] *::before,
+html[data-prism-tui="1"] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-prism-tui="1"] #frosted-glass.ytd-app {
+  background: rgba(11, 14, 31, 0.94) !important;
+  border-bottom: 1px solid var(--prism-border) !important;
+  box-shadow: none !important;
+}
+
+/* Hide YouTube's heavy ambient cinematics canvas on Watch pages */
+html[data-prism-tui="1"] #cinematics.ytd-watch-flexy,
+html[data-prism-tui="1"] ytd-watch-flexy #cinematics-container {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. Top Masthead & Search Bar (ASCII-2 / TUI Chrome)
+   -------------------------------------------------------------------------- */
+html[data-prism-tui="1"] ytd-masthead {
+  background: rgba(11, 14, 31, 0.95) !important;
+  border-bottom: 1px solid var(--prism-border) !important;
+}
+
+html[data-prism-tui="1"] ytd-masthead #background.ytd-masthead {
+  background: transparent !important;
+}
+
+/* Subtle top Prism accent hairline */
+html[data-prism-tui="1"] ytd-masthead::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #4b65e6 0%, #9aaeff 55%, #dce4ff 100%);
+  z-index: 2500;
+  pointer-events: none;
+}
+
+/* Helium Prism Indigo YouTube logo mark */
+html[data-prism-tui="1"] ytd-topbar-logo-renderer svg path[fill="#FF0033"],
+html[data-prism-tui="1"] ytd-topbar-logo-renderer svg path[fill="#f03"],
+html[data-prism-tui="1"] ytd-topbar-logo-renderer svg path[fill="#FF0000"] {
+  fill: var(--prism-accent) !important;
+}
+
+/* Modern Wiz yt-searchbox & Legacy ytd-searchbox */
+html[data-prism-tui="1"] .ytSearchboxComponentInputBox,
+html[data-prism-tui="1"] ytd-searchbox #container.ytd-searchbox {
+  background: var(--prism-bg-deep) !important;
+  border: 1px solid var(--prism-border) !important;
+  border-radius: 2px 0 0 2px !important;
+  box-shadow: none !important;
+}
+
+html[data-prism-tui="1"] .ytSearchboxComponentInputBoxHasFocus,
+html[data-prism-tui="1"] ytd-searchbox[has-focus] #container.ytd-searchbox {
+  border-color: var(--prism-accent-bright) !important;
+  box-shadow: 0 0 0 1px rgba(154, 174, 255, 0.25) !important;
+}
+
+html[data-prism-tui="1"] .ytSearchboxComponentSearchButton,
+html[data-prism-tui="1"] #search-icon-legacy.ytd-searchbox {
+  background: var(--prism-surface-raised) !important;
+  border: 1px solid var(--prism-border) !important;
+  border-left: none !important;
+  border-radius: 0 2px 2px 0 !important;
+}
+
+html[data-prism-tui="1"] .ytSearchboxComponentSearchButton:hover,
+html[data-prism-tui="1"] #search-icon-legacy.ytd-searchbox:hover {
+  background: var(--prism-surface-hover) !important;
+  border-color: var(--prism-border-strong) !important;
+}
+
+html[data-prism-tui="1"] .ytSearchboxComponentSuggestionsContainer,
+html[data-prism-tui="1"] .gstl_50 .sbdd_b {
+  background: var(--prism-surface-solid) !important;
+  border: 1px solid var(--prism-border-strong) !important;
+  border-radius: 2px !important;
+  box-shadow: 0 12px 32px rgba(4, 6, 16, 0.75) !important;
+}
+
+html[data-prism-tui="1"] .ytSuggestionComponentSuggestionHover,
+html[data-prism-tui="1"] .ytSuggestionComponentSuggestion:hover {
+  background: var(--prism-surface-hover) !important;
+  border-radius: 0 !important;
+}
+
+/* Voice search button & header action buttons */
+html[data-prism-tui="1"] #voice-search-button button,
+html[data-prism-tui="1"] ytd-masthead button.yt-spec-button-shape-next,
+html[data-prism-tui="1"] ytd-masthead button.ytSpecButtonShapeNextHost,
+html[data-prism-tui="1"] ytd-masthead .yt-spec-button-shape-next--tonal,
+html[data-prism-tui="1"] ytd-masthead .ytSpecButtonShapeNextTonal {
+  border-radius: 2px !important;
+}
+
+html[data-prism-tui="1"] #voice-search-button button,
+html[data-prism-tui="1"] ytd-masthead .yt-spec-button-shape-next--tonal,
+html[data-prism-tui="1"] ytd-masthead .ytSpecButtonShapeNextTonal {
+  background: var(--prism-surface-raised) !important;
+  border: 1px solid var(--prism-border) !important;
+}
+
+html[data-prism-tui="1"] #voice-search-button button:hover,
+html[data-prism-tui="1"] ytd-masthead .yt-spec-button-shape-next--tonal:hover,
+html[data-prism-tui="1"] ytd-masthead .ytSpecButtonShapeNextTonal:hover {
+  background: var(--prism-surface-hover) !important;
+  border-color: var(--prism-border-strong) !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. Left Guide Sidebar & Mini-Guide
+   -------------------------------------------------------------------------- */
+html[data-prism-tui="1"] ytd-mini-guide-renderer,
+html[data-prism-tui="1"] tp-yt-app-drawer #contentContainer.tp-yt-app-drawer,
+html[data-prism-tui="1"] #guide-content.ytd-app,
+html[data-prism-tui="1"] ytd-guide-renderer {
+  background: rgba(11, 14, 31, 0.94) !important;
+  border-right: 1px solid var(--prism-border) !important;
+}
+
+html[data-prism-tui="1"] ytd-guide-entry-renderer #endpoint,
+html[data-prism-tui="1"] ytd-mini-guide-entry-renderer {
+  border-radius: 2px !important;
+}
+
+html[data-prism-tui="1"] ytd-guide-entry-renderer[active] #endpoint {
+  background: rgba(110, 134, 245, 0.2) !important;
+  border: 1px solid var(--prism-border-strong) !important;
+  border-left: 3px solid var(--prism-accent-bright) !important;
+}
+
+html[data-prism-tui="1"] ytd-guide-entry-renderer #endpoint:hover,
+html[data-prism-tui="1"] ytd-mini-guide-entry-renderer:hover {
+  background: var(--prism-surface-hover) !important;
+}
+
+html[data-prism-tui="1"] ytd-guide-section-renderer {
+  border-bottom: 1px solid rgba(110, 134, 245, 0.16) !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. Category Filter Chips (When Shown — Styled in Crisp TUI)
+   -------------------------------------------------------------------------- */
+html[data-prism-tui="1"] ytd-feed-filter-chip-bar-renderer,
+html[data-prism-tui="1"] #chips-wrapper.ytd-feed-filter-chip-bar-renderer {
+  background: rgba(11, 14, 31, 0.92) !important;
+  border-bottom: 1px solid var(--prism-border) !important;
+}
+
+html[data-prism-tui="1"] yt-chip-cloud-chip-renderer,
+html[data-prism-tui="1"] .ytChipShapeChip {
+  background: var(--prism-surface-solid) !important;
+  border: 1px solid var(--prism-border) !important;
+  border-radius: 2px !important;
+  color: var(--prism-text-secondary) !important;
+  font-size: 12px !important;
+}
+
+html[data-prism-tui="1"] yt-chip-cloud-chip-renderer[selected],
+html[data-prism-tui="1"] .ytChipShapeActive {
+  background: rgba(110, 134, 245, 0.26) !important;
+  border-color: var(--prism-accent-bright) !important;
+  color: #ffffff !important;
+}
+
+/* --------------------------------------------------------------------------
+   7. Home / Subscriptions / Search Video Cards (Wiz yt-lockup-view-model + Legacy)
+   -------------------------------------------------------------------------- */
+html[data-prism-tui="1"] ytd-rich-item-renderer {
+  margin-bottom: 24px !important;
+}
+
+/* Defer off-screen heavy feed items (below the initial fold only) */
+html[data-prism-tui="1"] ytd-rich-item-renderer:nth-child(n + 10) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 310px;
+}
+
+/* Card container */
+html[data-prism-tui="1"] ytd-rich-item-renderer #content,
+html[data-prism-tui="1"] ytd-rich-item-renderer .ytLockupViewModelHost,
+html[data-prism-tui="1"] ytd-grid-video-renderer #dismissible {
+  background: var(--prism-surface) !important;
+  border: 1px solid var(--prism-border) !important;
+  border-radius: 2px !important;
+  padding: 8px !important;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+/* Avoid double border when #content wraps .ytLockupViewModelHost */
+html[data-prism-tui="1"] ytd-rich-item-renderer #content:has(.ytLockupViewModelHost) {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+}
+
+html[data-prism-tui="1"] ytd-rich-item-renderer .ytLockupViewModelHost:hover,
+html[data-prism-tui="1"] ytd-grid-video-renderer #dismissible:hover {
+  background: rgba(20, 27, 57, 0.94) !important;
+  border-color: var(--prism-border-strong) !important;
+}
+
+/* Sharp 0px corners on all thumbnails */
+html[data-prism-tui="1"] yt-thumbnail-view-model,
+html[data-prism-tui="1"] .ytThumbnailViewModelHost,
+html[data-prism-tui="1"] .ytThumbnailViewModelImage,
+html[data-prism-tui="1"] ytd-thumbnail,
+html[data-prism-tui="1"] ytd-thumbnail #thumbnail,
+html[data-prism-tui="1"] ytd-thumbnail img,
+html[data-prism-tui="1"] .yt-core-image {
+  border-radius: 0 !important;
+}
+
+/* Keep channel avatars subtly framed (sharp 2px square-tui) */
+html[data-prism-tui="1"] .yt-spec-avatar-shape__image,
+html[data-prism-tui="1"] .yt-spec-avatar-shape--avatar-size-medium,
+html[data-prism-tui="1"] .yt-spec-avatar-shape--avatar-size-small,
+html[data-prism-tui="1"] yt-img-shadow#avatar,
+html[data-prism-tui="1"] yt-img-shadow#avatar img {
+  border-radius: 2px !important;
+}
+
+/* Duration / Live / New badges in sharp TUI style */
+html[data-prism-tui="1"] .yt-badge-shape--thumbnail-default,
+html[data-prism-tui="1"] .ytBadgeShapeThumbnailBadge,
+html[data-prism-tui="1"] .ytThumbnailBottomOverlayViewModelHost badge-shape,
+html[data-prism-tui="1"] ytd-thumbnail-overlay-time-status-renderer #time-status {
+  background: rgba(8, 10, 24, 0.92) !important;
+  border: 1px solid var(--prism-border-strong) !important;
+  border-radius: 0 !important;
+  color: var(--prism-text) !important;
+}
+
+html[data-prism-tui="1"] .ytBadgeShapeThumbnailOverlay,
+html[data-prism-tui="1"] .yt-badge-shape--thumbnail-overlay,
+html[data-prism-tui="1"] ytd-badge-supported-renderer .badge-style-type-simple {
+  background: rgba(14, 19, 42, 0.92) !important;
+  border: 1px solid var(--prism-border-strong) !important;
+  border-radius: 0 !important;
+  color: var(--prism-accent-bright) !important;
+}
+
+/* Watched progress bar on thumbnails: Helium indigo instead of red */
+html[data-prism-tui="1"] .ytThumbnailOverlayProgressBarHostWatchedProgressBarSegment,
+html[data-prism-tui="1"] ytd-thumbnail-overlay-resume-playback-renderer #progress {
+  background: linear-gradient(90deg, #5670eb 0%, #a6b7ff 100%) !important;
+}
+
+/* Search page video cards */
+html[data-prism-tui="1"] ytd-search ytd-video-renderer,
+html[data-prism-tui="1"] ytd-search yt-lockup-view-model {
+  background: var(--prism-surface) !important;
+  border: 1px solid var(--prism-border) !important;
+  border-radius: 2px !important;
+  padding: 10px !important;
+  margin-bottom: 10px !important;
+}
+
+html[data-prism-tui="1"] ytd-search ytd-video-renderer:hover,
+html[data-prism-tui="1"] ytd-search yt-lockup-view-model:hover {
+  border-color: var(--prism-border-strong) !important;
+  background: rgba(20, 27, 57, 0.94) !important;
+}
+
+/* --------------------------------------------------------------------------
+   8. Watch Page (Default, Theater, and Fullscreen Safe)
+   -------------------------------------------------------------------------- */
+/* Default (non-theater, non-fullscreen) player frame */
+html[data-prism-tui="1"] ytd-watch-flexy:not([theater]):not([fullscreen]) #player-container-outer #ytd-player,
+html[data-prism-tui="1"] ytd-watch-flexy:not([theater]):not([fullscreen]) #movie_player {
+  border: 1px solid var(--prism-border-strong) !important;
+  border-radius: 2px !important;
+  box-shadow: 0 0 36px rgba(110, 134, 245, 0.14) !important;
+}
+
+/* Theater mode: crisp bottom accent separator */
+html[data-prism-tui="1"] ytd-watch-flexy[theater]:not([fullscreen]) #full-bleed-container {
+  background: #060813 !important;
+  border-bottom: 1px solid var(--prism-border-strong) !important;
+}
+
+/* Fullscreen: completely clean untouched video */
+html[data-prism-tui="1"] ytd-watch-flexy[fullscreen] #movie_player,
+html[data-prism-tui="1"] :fullscreen #movie_player {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Helium Prism Indigo Player Progress Bar & Scrubber */
+html[data-prism-tui="1"] .ytp-play-progress,
+html[data-prism-tui="1"] .ytp-swatch-background-color {
+  background: linear-gradient(90deg, #5670eb 0%, #8fa5ff 82%, #dce4ff 100%) !important;
+}
+
+html[data-prism-tui="1"] .ytp-scrubber-button {
+  background: #dce4ff !important;
+  box-shadow: 0 0 8px rgba(110, 134, 245, 0.85) !important;
+}
+
+html[data-prism-tui="1"] .ytp-load-progress {
+  background: rgba(154, 174, 255, 0.28) !important;
+}
+
+html[data-prism-tui="1"] .ytp-volume-slider-handle,
+html[data-prism-tui="1"] .ytp-volume-slider-handle::before {
+  background: var(--prism-accent-bright) !important;
+}
+
+html[data-prism-tui="1"] .ytp-settings-menu,
+html[data-prism-tui="1"] .ytp-panel-menu,
+html[data-prism-tui="1"] .ytp-popup {
+  background: rgba(11, 14, 31, 0.96) !important;
+  border: 1px solid var(--prism-border-strong) !important;
+  border-radius: 2px !important;
+}
+
+/* Watch Metadata & Description Box */
+html[data-prism-tui="1"] ytd-watch-metadata #title h1 {
+  letter-spacing: -0.01em !important;
+  color: var(--prism-text) !important;
+}
+
+html[data-prism-tui="1"] ytd-watch-metadata #description.ytd-watch-metadata {
+  background: var(--prism-surface) !important;
+  border: 1px solid var(--prism-border) !important;
+  border-radius: 2px !important;
+}
+
+html[data-prism-tui="1"] ytd-watch-metadata #description.ytd-watch-metadata:hover {
+  background: var(--prism-surface-raised) !important;
+  border-color: var(--prism-border-strong) !important;
+}
+
+/* Action buttons (Like, Dislike, Share, Save, Subscribe) */
+html[data-prism-tui="1"] ytd-watch-metadata .yt-spec-button-shape-next,
+html[data-prism-tui="1"] ytd-watch-metadata .ytSpecButtonShapeNextHost,
+html[data-prism-tui="1"] ytd-watch-metadata segmented-like-dislike-button-view-model {
+  border-radius: 2px !important;
+}
+
+html[data-prism-tui="1"] ytd-watch-metadata .yt-spec-button-shape-next--tonal,
+html[data-prism-tui="1"] ytd-watch-metadata .ytSpecButtonShapeNextTonal {
+  background: var(--prism-surface-raised) !important;
+  border: 1px solid var(--prism-border) !important;
+  color: var(--prism-text) !important;
+}
+
+html[data-prism-tui="1"] ytd-watch-metadata .yt-spec-button-shape-next--tonal:hover,
+html[data-prism-tui="1"] ytd-watch-metadata .ytSpecButtonShapeNextTonal:hover {
+  background: var(--prism-surface-hover) !important;
+  border-color: var(--prism-border-strong) !important;
+}
+
+/* Subscribe CTA button in bright Prism indigo */
+html[data-prism-tui="1"] ytd-subscribe-button-renderer .yt-spec-button-shape-next--filled,
+html[data-prism-tui="1"] ytd-subscribe-button-renderer .ytSpecButtonShapeNextFilled {
+  background: var(--prism-accent) !important;
+  color: #070a18 !important;
+  border: 1px solid var(--prism-accent-bright) !important;
+  border-radius: 2px !important;
+  font-weight: 700 !important;
+}
+
+/* Secondary Sidebar (Up Next & Playlists) */
+html[data-prism-tui="1"] ytd-watch-flexy #secondary #related::before {
+  content: "┌──[ UP NEXT ]";
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--prism-accent-bright);
+  padding: 6px 10px;
+  margin-bottom: 10px;
+  background: rgba(110, 134, 245, 0.1);
+  border: 1px solid var(--prism-border);
+}
+
+html[data-prism-tui="1"] #secondary yt-lockup-view-model,
+html[data-prism-tui="1"] #secondary ytd-compact-video-renderer {
+  background: var(--prism-surface) !important;
+  border: 1px solid var(--prism-border) !important;
+  border-radius: 2px !important;
+  padding: 6px !important;
+  margin-bottom: 8px !important;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+html[data-prism-tui="1"] #secondary yt-lockup-view-model:hover,
+html[data-prism-tui="1"] #secondary ytd-compact-video-renderer:hover {
+  background: var(--prism-surface-raised) !important;
+  border-color: var(--prism-border-strong) !important;
+}
+
+html[data-prism-tui="1"] ytd-playlist-panel-renderer #container.ytd-playlist-panel-renderer {
+  background: var(--prism-surface-solid) !important;
+  border: 1px solid var(--prism-border-strong) !important;
+  border-radius: 2px !important;
+}
+
+/* Comments Section */
+html[data-prism-tui="1"] ytd-comments #header.ytd-item-section-renderer {
+  padding-top: 8px;
+  border-top: 1px solid var(--prism-border);
+}
+
+html[data-prism-tui="1"] ytd-comment-thread-renderer {
+  padding: 10px 12px !important;
+  margin-bottom: 8px !important;
+  background: rgba(13, 18, 40, 0.72) !important;
+  border: 1px solid rgba(110, 134, 245, 0.16) !important;
+  border-radius: 2px !important;
+}
+
+html[data-prism-tui="1"] ytd-author-comment-badge-renderer {
+  background: rgba(110, 134, 245, 0.24) !important;
+  border: 1px solid var(--prism-border-strong) !important;
+  border-radius: 2px !important;
+  color: #ffffff !important;
+}
+
+html[data-prism-tui="1"] ytd-author-comment-badge-renderer #channel-name,
+html[data-prism-tui="1"] ytd-author-comment-badge-renderer yt-formatted-string,
+html[data-prism-tui="1"] ytd-author-comment-badge-renderer #text {
+  color: #ffffff !important;
+}
+
+/* Defer off-screen comment threads */
+html[data-prism-tui="1"] ytd-comment-thread-renderer:nth-child(n + 5) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 140px;
+}
+
+/* Corner Miniplayer (ytd-miniplayer) */
+html[data-prism-tui="1"] ytd-miniplayer.ytdMiniplayerComponentHost,
+html[data-prism-tui="1"] ytd-miniplayer #card.ytd-miniplayer,
+html[data-prism-tui="1"] .ytdMiniplayerComponentContent {
+  background: var(--prism-surface-solid) !important;
+  border: 1px solid var(--prism-border-strong) !important;
+  border-radius: 2px !important;
+  box-shadow: 0 12px 32px rgba(4, 6, 16, 0.85) !important;
+  overflow: hidden !important;
+}
+
+html[data-prism-tui="1"] .ytdMiniplayerInfoBarHost,
+html[data-prism-tui="1"] ytd-miniplayer .info-bar {
+  background: var(--prism-surface-solid) !important;
+  border-top: 1px solid var(--prism-border) !important;
+}
+
+/* Menus, Popovers, Dialogs */
+html[data-prism-tui="1"] tp-yt-paper-dialog,
+html[data-prism-tui="1"] ytd-multi-page-menu-renderer,
+html[data-prism-tui="1"] yt-sheet-view-model,
+html[data-prism-tui="1"] ytd-menu-popup-renderer,
+html[data-prism-tui="1"] tp-yt-iron-dropdown #contentWrapper > * {
+  background: var(--prism-surface-solid) !important;
+  border: 1px solid var(--prism-border-strong) !important;
+  border-radius: 2px !important;
+  box-shadow: 0 12px 32px rgba(4, 6, 16, 0.8) !important;
+}
+
+/* --------------------------------------------------------------------------
+   9. CONFIGURABLE TOGGLE RULES (Controlled Live from Extension Popup)
+   -------------------------------------------------------------------------- */
+
+/* [Toggle 1] Hide Shorts Everywhere (Default: ON) */
+html[data-prism-hide-shorts="1"] ytd-rich-shelf-renderer[is-shorts],
+html[data-prism-hide-shorts="1"] ytd-reel-shelf-renderer,
+html[data-prism-hide-shorts="1"] grid-shelf-view-model:has(a[href*="/shorts/"]),
+html[data-prism-hide-shorts="1"] ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+html[data-prism-hide-shorts="1"] ytd-rich-section-renderer:has(ytd-reel-shelf-renderer),
+html[data-prism-hide-shorts="1"] ytd-rich-section-renderer:has(a[href^="/shorts/"]),
+html[data-prism-hide-shorts="1"] ytd-rich-item-renderer:has(a[href^="/shorts/"]),
+html[data-prism-hide-shorts="1"] ytd-video-renderer:has(a[href^="/shorts/"]),
+html[data-prism-hide-shorts="1"] yt-lockup-view-model:has(a[href^="/shorts/"]),
+html[data-prism-hide-shorts="1"] ytd-guide-entry-renderer[data-prism-shorts-nav="1"],
+html[data-prism-hide-shorts="1"] ytd-mini-guide-entry-renderer[data-prism-shorts-nav="1"],
+html[data-prism-hide-shorts="1"] ytd-guide-entry-renderer:has(a[title="Shorts"]),
+html[data-prism-hide-shorts="1"] ytd-mini-guide-entry-renderer:has(a[title="Shorts"]),
+html[data-prism-hide-shorts="1"] yt-tab-shape[tab-title="Shorts"] {
+  display: none !important;
+}
+
+/* [Toggle 2] Hide Category / Recommendation Filter Chips (Default: ON) */
+html[data-prism-hide-chips="1"] ytd-feed-filter-chip-bar-renderer,
+html[data-prism-hide-chips="1"] ytd-rich-grid-renderer > #header,
+html[data-prism-hide-chips="1"] #chips-wrapper.ytd-feed-filter-chip-bar-renderer,
+html[data-prism-hide-chips="1"] yt-related-chip-cloud-renderer {
+  display: none !important;
+}
+
+/* Reclaim the 56px frosted-glass bar height cleanly when chips are hidden */
+html[data-prism-hide-chips="1"] #frosted-glass.with-chipbar.ytd-app {
+  height: 56px !important;
+}
+
+html[data-prism-hide-chips="1"] ytd-rich-grid-renderer #contents.ytd-rich-grid-renderer {
+  padding-top: 16px !important;
+}
+
+/* [Toggle 3] Hide Promos, Playables, Merch, Premium Upsells & Ad Slots (Default: ON) */
+html[data-prism-hide-promos="1"] ytd-rich-section-renderer[data-prism-promo="1"],
+html[data-prism-hide-promos="1"] ytd-ad-slot-renderer,
+html[data-prism-hide-promos="1"] ytd-rich-item-renderer:has(ytd-ad-slot-renderer),
+html[data-prism-hide-promos="1"] ytd-banner-promo-renderer,
+html[data-prism-hide-promos="1"] ytd-statement-banner-renderer,
+html[data-prism-hide-promos="1"] ytd-mealbar-promo-renderer,
+html[data-prism-hide-promos="1"] ytd-merch-shelf-renderer,
+html[data-prism-hide-promos="1"] ytd-ticket-shelf-renderer,
+html[data-prism-hide-promos="1"] ytd-clarification-renderer,
+html[data-prism-hide-promos="1"] #offer-module,
+html[data-prism-hide-promos="1"] #sponsor-button {
+  display: none !important;
+}
+
+/* [Toggle 4] Zen Home — Hide Home Recommendations Feed Only (Default: OFF) */
+html[data-prism-page="home"][data-prism-hide-home="1"] ytd-browse[page-subtype="home"] ytd-rich-grid-renderer {
+  display: none !important;
+}
+
+#helium-prism-zen {
+  max-width: 680px;
+  margin: 120px auto 40px;
+  padding: 28px 30px;
+  background: rgba(13, 18, 40, 0.9);
+  border: 1px solid var(--prism-border-strong);
+  border-radius: 2px;
+  font-family: var(--prism-mono);
+  color: var(--prism-text);
+  position: relative;
+  z-index: 2;
+}
+
+.prism-zen-head {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--prism-accent-bright);
+  margin-bottom: 16px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.prism-zen-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+}
+
+.prism-zen-sub {
+  margin: 0 0 22px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--prism-text-secondary);
+}
+
+.prism-zen-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.prism-zen-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  font-family: var(--prism-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--prism-accent-bright);
+  background: var(--prism-surface-raised);
+  border: 1px solid var(--prism-border-strong);
+  border-radius: 2px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.prism-zen-btn:hover {
+  background: var(--prism-surface-hover);
+  color: #ffffff;
+  border-color: #dce4ff;
+}
+
+.prism-zen-btn-primary {
+  background: var(--prism-accent);
+  color: #070a18;
+  border-color: var(--prism-accent-bright);
+}
+
+.prism-zen-btn-primary:hover {
+  background: var(--prism-accent-bright);
+  color: #070a18;
+}
+
+/* [Toggle 5] Hide Watch Up Next Sidebar (Focus Watch Mode) */
+html[data-prism-hide-recs="1"] ytd-watch-flexy #secondary {
+  display: none !important;
+}
+
+html[data-prism-hide-recs="1"] ytd-watch-flexy #columns {
+  justify-content: center !important;
+}
+
+html[data-prism-hide-recs="1"] ytd-watch-flexy #primary {
+  max-width: 1180px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+/* [Toggle 6] Hide Watch Comments */
+html[data-prism-hide-comments="1"] ytd-watch-flexy #comments,
+html[data-prism-hide-comments="1"] ytd-comments {
+  display: none !important;
+}
+
+/* [Toggle 7] Hide Video End Screens & Cards */
+html[data-prism-hide-endscreens="1"] .ytp-ce-element,
+html[data-prism-hide-endscreens="1"] .ytp-endscreen-content,
+html[data-prism-hide-endscreens="1"] .ytp-cards-teaser,
+html[data-prism-hide-endscreens="1"] .ytp-suggested-action {
+  display: none !important;
+}
+
+/* [Toggle 8] Hide Voice Search Microphone */
+html[data-prism-hide-voice="1"] #voice-search-button {
+  display: none !important;
+}
+
+/* [Toggle 9] Hide Header Create & Notification Buttons */
+html[data-prism-hide-header-actions="1"] ytd-masthead #buttons > ytd-button-renderer,
+html[data-prism-hide-header-actions="1"] ytd-masthead ytd-notification-topbar-button-renderer {
+  display: none !important;
+}
+
+/* [Toggle 10] Hide Sidebar Explore, More From YouTube & Footer */
+html[data-prism-hide-sidebar-extra="1"] ytd-guide-section-renderer[data-prism-guide-extra="1"],
+html[data-prism-hide-sidebar-extra="1"] ytd-guide-renderer #footer {
+  display: none !important;
+}
+
+/* [Toggle 11] Dense 4-Column TUI Grid */
+html[data-prism-compact-grid="1"] ytd-rich-grid-renderer {
+  --ytd-rich-grid-items-per-row: 4 !important;
+  --ytd-rich-grid-item-margin: 12px !important;
+}
+
+/* [Toggle 12] Hide Channel Avatars on Feed Cards */
+html[data-prism-hide-avatars="1"] .ytLockupMetadataViewModelAvatar,
+html[data-prism-hide-avatars="1"] ytd-rich-grid-media #avatar-link,
+html[data-prism-hide-avatars="1"] ytd-video-renderer #channel-thumbnail {
+  display: none !important;
+}
+
+/* [Toggle 13] Hide View Counts & Date Metadata Noise */
+html[data-prism-hide-meta="1"] .yt-content-metadata-view-model__metadata-row:nth-of-type(n + 2),
+html[data-prism-hide-meta="1"] #metadata-line.ytd-video-meta-block {
+  display: none !important;
+}

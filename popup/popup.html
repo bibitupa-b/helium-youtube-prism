@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Helium Prism TUI for YouTube</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="prism-shell">
+      <header class="prism-header">
+        <div class="prism-title-row">
+          <div class="prism-brand">
+            <span class="prism-glyph" aria-hidden="true">┌──[</span>
+            <h1>HELIUM PRISM // YT</h1>
+            <span class="prism-glyph" aria-hidden="true">]</span>
+          </div>
+          <span class="prism-version" id="prism-version">v1.0.0</span>
+        </div>
+        <div class="prism-presets" role="group" aria-label="Quick presets">
+          <span class="prism-presets-label">PRESET:</span>
+          <button type="button" class="prism-preset-btn" data-preset="default">
+            DEFAULT
+          </button>
+          <button type="button" class="prism-preset-btn" data-preset="minimal">
+            MINIMAL
+          </button>
+          <button type="button" class="prism-preset-btn" data-preset="focus">
+            ZEN FOCUS
+          </button>
+        </div>
+      </header>
+
+      <main class="prism-body" id="prism-groups" aria-label="Extension settings"></main>
+
+      <footer class="prism-footer">
+        <span class="prism-status" id="prism-status" role="status" aria-live="polite">
+          ● LIVE SYNC READY
+        </span>
+        <div class="prism-footer-actions">
+          <a
+            class="prism-link"
+            href="https://github.com/bibitupa-b/helium-youtube-prism"
+            target="_blank"
+            rel="noreferrer"
+          >
+            [GITHUB]
+          </a>
+        </div>
+      </footer>
+    </div>
+    <script src="popup.js" defer></script>
+  </body>
+</html>

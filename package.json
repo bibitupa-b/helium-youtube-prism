@@ -1,0 +1,14 @@
+{
+  "name": "helium-youtube-prism",
+  "version": "1.0.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "build": "bun build src/prism.js --outfile scripts/prism.js --target browser --format iife --minify && bun build src/popup.js --outfile popup/popup.js --target browser --format iife --minify",
+    "package": "bun run build && mkdir -p release && zip -r release/helium-youtube-prism-v1.0.0.zip manifest.json LICENSE README.md icons popup styles scripts"
+  },
+  "dependencies": {
+    "ogl": "1.0.11"
+  }
+}

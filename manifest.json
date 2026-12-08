@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Helium Prism TUI for YouTube",
+  "version": "1.0.0",
+  "description": "Lightweight ASCII-2 / TUI overhaul and 24 FPS Helium Prism WebGL2 Shimmer for YouTube — zero blur, JetBrains Mono, and live distraction toggles.",
+  "permissions": [
+    "storage"
+  ],
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Helium Prism for YouTube",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://youtube.com/*"
+      ],
+      "css": [
+        "styles/prism.css"
+      ],
+      "js": [
+        "scripts/prism.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}
